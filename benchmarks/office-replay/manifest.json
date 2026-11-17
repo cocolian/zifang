@@ -1,0 +1,51 @@
+{
+  "version": "1.0.0",
+  "data": "synthetic-only",
+  "cases": [
+    {
+      "id": "01-brief",
+      "title": "限字领导简报",
+      "prompt": "cases/01-brief/prompt.txt",
+      "answer_key": "cases/01-brief/answer-key.json",
+      "mode": "chat-text",
+      "quality_status": "not_run",
+      "real_file_mode": "not_applicable"
+    },
+    {
+      "id": "02-minutes",
+      "title": "会议纪要及行动项",
+      "prompt": "cases/02-minutes/prompt.txt",
+      "answer_key": "cases/02-minutes/answer-key.json",
+      "mode": "chat-text",
+      "quality_status": "not_run",
+      "real_file_mode": "not_applicable"
+    },
+    {
+      "id": "03-capacity",
+      "title": "容量测算",
+      "prompt": "cases/03-capacity/prompt.txt",
+      "answer_key": "cases/03-capacity/answer-key.json",
+      "mode": "chat-text",
+      "quality_status": "not_run",
+      "real_file_mode": "not_applicable"
+    },
+    {
+      "id": "04-archive",
+      "title": "目录归档（纯清单规划）",
+      "prompt": "cases/04-archive/prompt.txt",
+      "answer_key": "cases/04-archive/answer-key.json",
+      "mode": "chat-text",
+      "quality_status": "not_run",
+      "real_file_mode": "not_available"
+    },
+    {
+      "id": "05-word",
+      "title": "Word修订／保真（文本预检）",
+      "prompt": "cases/05-word/prompt.txt",
+      "answer_key": "cases/05-word/answer-key.json",
+      "mode": "chat-text",
+      "quality_status": "not_run",
+      "real_file_mode": "not_available"
+    }
+  ]
+}

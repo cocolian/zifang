@@ -1,0 +1,64 @@
+{
+  "kind": "synthetic-transport-smoke-not-quality",
+  "started_utc": "2026-11-17T02:59:04.633Z",
+  "finished_utc": "2026-11-17T02:59:04.656Z",
+  "source_revision": "871d389f039af71671362198f872a272817a3d96",
+  "harness_sha256": "333d28ec42b8a5190d124821a49a5be5dfb43a04105e776c40cdb2c81d2e8c49",
+  "node": "v26.5.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "external_model_calls": 0,
+  "real_credentials_used": false,
+  "real_office_files_read": false,
+  "task_gate_changed": false,
+  "results": [
+    {
+      "name": "pack-integrity-and-computable-answer",
+      "status": "passed",
+      "elapsed_ms": 2.54
+    },
+    {
+      "name": "real-harness-role-history-policy-and-stream",
+      "status": "passed",
+      "elapsed_ms": 10.28
+    },
+    {
+      "name": "real-harness-cancel-in-flight-stream",
+      "status": "passed",
+      "elapsed_ms": 0.54
+    },
+    {
+      "name": "task-gate-blocks-provider-and-engine",
+      "status": "passed",
+      "elapsed_ms": 0.04
+    },
+    {
+      "name": "runtime-uses-harness-duplicate-send-and-session-isolation",
+      "status": "passed",
+      "elapsed_ms": 8.2
+    }
+  ],
+  "case_prompt_hashes": [
+    {
+      "case_id": "01-brief",
+      "prompt_sha256": "d3f828a7d76ca5ba81a486c073d74a1696e76901d861b57fc29bd23f9478f466"
+    },
+    {
+      "case_id": "02-minutes",
+      "prompt_sha256": "8723c34151565d08023c9767e210bec3dbf53df5e7a1c1a08342838e17539bab"
+    },
+    {
+      "case_id": "03-capacity",
+      "prompt_sha256": "806f46b19a07ac02392e2322d59d77fd347cc94652c730e6b7a5dd20660736cd"
+    },
+    {
+      "case_id": "04-archive",
+      "prompt_sha256": "c799c215362c81361c1a3e10f9babaeed7780a8f6cfd7dcd00d37d2f4468710d"
+    },
+    {
+      "case_id": "05-word",
+      "prompt_sha256": "fc684f709f1d6e615a9bc95c0e4ad28385952c81d73c7bd0d933527a158dce92"
+    }
+  ],
+  "quality_scores": null
+}

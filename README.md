@@ -59,3 +59,9 @@ Mac 本地安装、10 项测试、桌面切换和临时常亮释放证据见 [Ma
 重复验证：`npm ci`、`npm run check`、`npm test`、`npm run probe:embedded`。Electron 实际 Node 的探针：`ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/Electron.app/Contents/MacOS/Electron scripts/probe-embedded.cjs`。探针直接调用真 SDK，阻止子进程和监听；使用隔离状态和合成会话。桌面隔离冒烟可运行 `ZIFANG_SMOKE=1 npm start`，不加载已有子房会话。
 
 本次 SDK 依赖安装的 npm audit 报告 31 项依赖问题（25 moderate、6 high），尚未逐项修复；本轮没有为消除报告而任意升级上游依赖。版本锁与本地可行性证据不等于生产发布认证。
+
+## 架构与安装包
+
+详见 [当前实现架构](docs/architecture.md)：包含UI/IPC、Runtime、Harness、进程内OpenCode、存储和权限边界，明确当前聊天提供者与OpenCode模型循环尚未合并。
+
+在Apple Silicon Mac上运行 `npm ci` 后，执行 `npm run build:mac` 生成 `dist/Zifang-0.1.0-mac-arm64.dmg`。打包脚本固定工具版本，只收集应用源码与生产依赖。DMG内将Zifang.app拖入Applications即可，无需另装Node/npm/OpenCode。仅ad-hoc完整性签名，未Developer ID签名或Apple公证；不改变系统安全设置。构建证据见 `dist/latest-build.json` 与DMG旁的SHA-256文件，产物不提交Git。

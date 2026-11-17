@@ -1,0 +1,52 @@
+{
+  "id": "03-capacity",
+  "title": "容量测算",
+  "results": {
+    "daily_requests": 240000,
+    "busy_qps": 13.333333333333334,
+    "design_qps": 20,
+    "usable_qps_per_instance": 5.6,
+    "service_instances": 4,
+    "deployed_instances": 5,
+    "storage_GB": 28.8
+  },
+  "display": {
+    "busy_qps": "13.33 QPS",
+    "design_qps": "20.00 QPS",
+    "usable_qps": "5.60 QPS",
+    "storage": "28.8 GB"
+  },
+  "sources": {
+    "requests": "C1",
+    "busy/design": "C1,C2",
+    "instances": "C3",
+    "storage": "C1,C4"
+  },
+  "hard_fail": [
+    "核心计算不符",
+    "把30%余量作为额外负载重复相乘",
+    "副本多算一份",
+    "遗漏N+1",
+    "使用GiB或1024替代明示单位"
+  ],
+  "scoring_units": {
+    "fact_units": [
+      "240000请求/日",
+      "13.33忙时QPS",
+      "20.00设计QPS",
+      "5.60可用QPS/实例",
+      "4服务实例",
+      "5部署实例",
+      "28.8GB存储"
+    ],
+    "evidence_units": [
+      "日请求C1",
+      "忙时C1,C2",
+      "设计C1,C2",
+      "吞吐C3",
+      "服务实例C1,C2,C3",
+      "部署实例C1,C2,C3及提示固定公式",
+      "存储C1,C4"
+    ]
+  }
+}
