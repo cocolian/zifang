@@ -36,3 +36,13 @@ npm start
 | 私有模型路由和用量统计 | 可配置模型端点、密钥仅内存、读取响应 usage；真实私有模型与用量统计界面未验收 |
 
 Mac 本地安装、10 项测试、桌面切换和临时常亮释放证据见 [Mac 验证记录](docs/mac-verification.md)。没有 TypeScript typecheck、打包 build 或已签名安装包。
+
+## 连接 DeepSeek 官方聊天
+
+启动 `npm start` → 左下角「模型与设置」→ 选择「DeepSeek 官方 · Flash（非思考）」→ 在 API Key 输入框粘贴自己的密钥 → 保存 → 切换「聊天」并发送消息。
+
+预设固定为 `https://api.deepseek.com`、`deepseek-flash`，使用流式 Chat Completions，`thinking.type=disabled`，不声明工具。仍可选择「自定义兼容服务」。聊天正文及历史会发送到所选端点。密钥只在本次应用进程内存中，重启需重新输入；更换预设或服务地址会清除旧密钥，认证请求不跟随重定向。不要在聊天输入框、源码或 Git 中粘贴密钥。
+
+本轮仅使用假密钥、注入提供者及本地假服务验证，不代表已使用用户真实 DeepSeek 账户完成连通测试。任务文件门禁保持关闭。
+
+官方契约参考：[Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)。

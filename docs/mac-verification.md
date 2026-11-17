@@ -21,3 +21,11 @@
 - 本次没有完成真实模型下多会话并发、重启 UI 持久化、Word 打开与分页验证。
 
 以上限制不是已完成的路线图。下一阶段按 acceptance.md 用合成资料逐项验收后才开启文件任务。
+
+## DeepSeek 预设增量验证
+
+2026-11-17：新增官方 DeepSeek Flash 非思考聊天预设；保持自定义兼容端点与真实任务门禁。
+
+- `npm run check` 通过；`npm test` 共 13 项通过（新增官方预设固定地址／模型与无工具请求、密钥按服务隔离／重启丢弃、本地双假服务重定向阻断）。没有真实密钥或真实模型调用。
+- Mac Electron 实机打开设置，选择 DeepSeek，观察只读 `https://api.deepseek.com` 与 `deepseek-flash`；保存无密钥预设后明确提示输入当前服务密钥。没有在 UI 填写测试或用户密钥。
+- 09:56:43 +0800 冒烟运行时 caffeinate pid 27823 持有显示器常亮断言；结束 npm/Electron 后再读 `pmset -g assertions`，本次 caffeinate 不再持有断言。永久电源设置未修改。
