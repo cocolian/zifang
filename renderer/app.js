@@ -19,7 +19,7 @@ function render() {
  const s=active();const task=mode==='task';
  $('navChat').classList.toggle('selected',!task);$('navTask').classList.toggle('selected',task);
  $('modeTitle').textContent=task?'任务':'聊天';$('sessionTitle').textContent=s?.title||'新会话';
- $('engineBadge').textContent=preview?'界面预览 · 未连接引擎':task?(state.settings.taskVerified?'OpenCode V2':'任务引擎待验证'):'无工具对话';
+ $('engineBadge').textContent=preview?'界面预览 · 未连接引擎':task?(state.settings.taskVerified?'OpenCode V2':(state.engine?.ready?'OpenCode 内嵌 · 任务未开放':'任务引擎待验证')):'无工具对话';
  $('engineStatus').textContent=preview?'预览模式 · 不会执行任务':'本地工作空间';
  $('workspaceBar').classList.toggle('hidden',!task);$('workspaceLabel').textContent=s?.workspace||'请选择任务工作目录';
  $('chooseWorkspace').disabled=busy();
@@ -50,13 +50,13 @@ $('composer').onsubmit=async(event)=>{event.preventDefault();if(sending||busy())
 $('stop').onclick=()=>invoke('stop',{sessionId:active()?.id});
 $('prompt').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();$('composer').requestSubmit();}});
 $('prompt').addEventListener('input',()=>{$('prompt').style.height='auto';$('prompt').style.height=Math.min($('prompt').scrollHeight,180)+'px';});
-function openSettings(){const f=$('settingsForm');f.elements.provider.value=state.settings.provider||'custom';for(const key of ['baseUrl','model','opencodeUrl'])f.elements[key].value=state.settings[key]||'';f.elements.apiKey.value='';updateProviderFields();$('settingsError').textContent='';$('settingsDialog').showModal();}
+function openSettings(){const f=$('settingsForm');f.elements.provider.value=state.settings.provider||'custom';for(const key of ['baseUrl','model'])f.elements[key].value=state.settings[key]||'';f.elements.apiKey.value='';updateProviderFields();$('settingsError').textContent='';$('settingsDialog').showModal();}
 function updateProviderFields(){const f=$('settingsForm');const ds=f.elements.provider.value==='deepseek';if(ds){f.elements.baseUrl.value='https://api.deepseek.com';f.elements.model.value='deepseek-flash';}f.elements.baseUrl.readOnly=ds;f.elements.model.readOnly=ds;$('providerHint').textContent=ds?'官方接收地址：https://api.deepseek.com · deepseek-flash · 已关闭深度思考 · 不调用工具。密钥仅在内存，切换服务会清除。':'自定义服务将接收聊天内容。密钥仅在内存，切换预设或地址会清除旧密钥。';}
 $('modelProvider').onchange=()=>{const f=$('settingsForm');f.elements.apiKey.value='';if(f.elements.provider.value==='custom'){f.elements.baseUrl.value='';f.elements.model.value='';}updateProviderFields();};
 function closeSettings(){$('settingsForm').elements.apiKey.value='';$('settingsDialog').close();}
 $('settingsButton').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('cancelSettings').onclick=closeSettings;
 $('settingsDialog').addEventListener('cancel',()=>{$('settingsForm').elements.apiKey.value='';});
-$('settingsForm').onsubmit=async(e)=>{e.preventDefault();if(preview){$('settingsError').textContent='这是界面预览，不能保存密钥或连接服务。';return;}const f=e.target;const values=Object.fromEntries(['provider','baseUrl','model','opencodeUrl','apiKey'].map(k=>[k,f.elements[k].value.trim()]));try{apply(await bridge.saveSettings(values));closeSettings();notice(state.settings.hasApiKey?'设置已保存，密钥仅在当前进程内存中。':'设置已保存；请为当前服务输入 API Key（本机无密钥服务除外）。');}catch(err){$('settingsError').textContent=err.message;}};
+$('settingsForm').onsubmit=async(e)=>{e.preventDefault();if(preview){$('settingsError').textContent='这是界面预览，不能保存密钥或连接服务。';return;}const f=e.target;const values=Object.fromEntries(['provider','baseUrl','model','apiKey'].map(k=>[k,f.elements[k].value.trim()]));try{apply(await bridge.saveSettings(values));closeSettings();notice(state.settings.hasApiKey?'设置已保存，密钥仅在当前进程内存中。':'设置已保存；请为当前服务输入 API Key（本机无密钥服务除外）。');}catch(err){$('settingsError').textContent=err.message;}};
 window.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='n'){e.preventDefault();newSession();}if((e.metaKey||e.ctrlKey)&&e.key===','){e.preventDefault();openSettings();}});
 async function demo(name,arg){if(name==='createSession'){const s={id:crypto.randomUUID(),mode:arg.mode,title:'新会话',workspace:null,messages:[],events:[],status:'idle'};state.sessions.unshift(s);state.activeSessionId=s.id;}else if(name==='selectSession')state.activeSessionId=arg.id;else if(name==='chooseWorkspace'){notice('浏览器仅提供界面预览。请在桌面客户端选择本地目录，预览不会读取文件。');return;}else if(name==='sendMessage'){const s=active();s.title=arg.text.slice(0,20);s.messages.push({id:crypto.randomUUID(),role:'user',text:arg.text},{id:crypto.randomUUID(),role:'assistant',text:'这是子房的界面预览，尚未连接模型。此处不会生成真实答案，也不会读取或修改任何文件。请在桌面客户端配置模型后开始。'});s.status='idle';}apply({...state});return state;}
 (async()=>{if(bridge){try{apply(await bridge.getState());bridge.onEvent(event=>{if(event.type==='state')apply(event.state);else if(event.type==='error')fail(event.message);});}catch(err){fail(err);render();}}else{notice('界面预览：未连接模型与 OpenCode，不会执行任务或访问本地文件。');await newSession();}})();

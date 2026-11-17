@@ -1,1 +1,22 @@
-{"name":"zifang","version":"0.1.0","private":true,"description":"子房个人办公 Agent","main":"src/main.cjs","scripts":{"start":"electron .","test":"node --test test/*.test.cjs","check":"node --check src/main.cjs && node --check src/runtime.cjs && node --check src/opencode.cjs && node --check renderer/app.js","preview":"python3 -m http.server 4173 --bind 127.0.0.1 --directory renderer"},"devDependencies":{"electron":"45.3.3"}}
+{
+  "name": "zifang",
+  "version": "0.1.0",
+  "private": true,
+  "description": "子房个人办公 Agent",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "check": "node --check src/main.cjs && node --check src/runtime.cjs && node --check src/opencode.cjs && node --check renderer/app.js && node --check src/harness.cjs && node --check src/embedded-engine.cjs",
+    "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory renderer",
+    "probe:embedded": "node scripts/probe-embedded.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.3.3"
+  },
+  "dependencies": {
+    "@opencode/core": "2.3.0",
+    "@opencode/sdk": "2.3.0",
+    "@opencode/util": "2.3.0"
+  }
+}
