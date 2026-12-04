@@ -1,25 +1,37 @@
 {
   "name": "zifang",
-  "version": "0.1.0",
+  "version": "0.1.25",
   "private": true,
   "description": "子房个人办公 Agent",
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
-    "check": "node --check src/main.cjs && node --check src/runtime.cjs && node --check src/opencode.cjs && node --check renderer/app.js && node --check src/harness.cjs && node --check src/embedded-engine.cjs",
+    "check": "node --check src/main.cjs && node --check src/settings-main.cjs && node --check src/migration.cjs && node --check src/chatgpt-import.cjs && node --check src/runtime.cjs && node --check src/opencode.cjs && node --check renderer/app.js && node --check renderer/settings-hub.js && node --check renderer/migration.js && node --check renderer/projects.js && node --check src/harness.cjs && node --check src/embedded-engine.cjs && node --check src/computer.cjs && node --check src/computer-engine.cjs && node --check src/tool-session.cjs && node --check src/office-engine.cjs && node --check src/office/mcp.cjs && node --check scripts/package-mac.mjs && node --check scripts/notarize-mac.mjs && node --check src/attachments.cjs && node --check renderer/markdown.js && node --check src/replay.cjs && node --check src/replay-batch.cjs && node --check renderer/replay.js && node --check src/web-reader.cjs && node --check src/research.cjs && node --check src/automatic-research.cjs && node --check src/speech.cjs",
     "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory renderer",
     "probe:embedded": "node scripts/probe-embedded.cjs",
-    "build:mac": "node scripts/package-mac.mjs"
+    "build:computer": "node scripts/build-computer.cjs",
+    "build:mac": "node scripts/package-mac.mjs",
+    "build:mac:local": "node scripts/package-mac.mjs --local"
   },
   "devDependencies": {
     "@electron/packager": "20.3.0",
     "electron": "45.3.3"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@napi-rs/canvas": "1.2.0",
     "@opencode/core": "2.3.0",
     "@opencode/sdk": "2.3.0",
-    "@opencode/util": "2.3.0"
+    "@opencode/util": "2.3.0",
+    "@xmldom/xmldom": "0.9.12",
+    "fflate": "0.8.2",
+    "htmlparser2": "8.0.2",
+    "pdfjs-dist": "6.5.438",
+    "pptxgenjs": "4.0.1",
+    "rrule": "2.8.1",
+    "smol-toml": "1.9.1",
+    "zod": "4.6.7"
   },
   "productName": "Zifang"
 }

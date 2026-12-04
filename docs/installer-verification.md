@@ -21,4 +21,4 @@ SHA-256：`e3bd6e2332968f2ad95befbd51f0727a9804d3fdf478aca37c20faf35fecab65`。
 
 安装：打开DMG，将Zifang.app拖到Applications。无需安装Node/npm/OpenCode。模型密钥在应用设置中填写，仅保留当前进程内存。安装版本产品名Zifang使用其独立userData；不自动迁移开发期Electron历史。
 
-重建：Apple Silicon Mac上 `npm ci` 后 `npm run build:mac`。脚本为防止误覆盖拒绝已有同名DMG；保留旧产物或自行移走后重建。`dist/latest-build.json`记录构建时基准提交及工作区dirty状态，安装包hash不要求跨机器字节级复现（包含本地签名及磁盘映像元数据）。
+重建：Apple Silicon Mac上 `npm ci` 后 `npm run build:mac`。脚本为防止误覆盖拒绝已有同名DMG；保留旧产物或自行移走后重建。新构建的 `setup/latest-build.json` 记录构建时基准提交及工作区dirty状态，安装包hash不要求跨机器字节级复现（包含本地签名及磁盘映像元数据）。

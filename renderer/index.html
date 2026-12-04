@@ -1,3 +1,355 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'"><title>子房 · 个人工作空间</title><link rel="stylesheet" href="style.css"></head>
-<body><div class="app"><aside class="sidebar"><div class="brand"><span class="brand-mark">子</span><div>子房 <span class="brand-en">ZIFANG</span><small>你的个人工作空间</small></div></div><button class="new-session" id="newSession"><span>＋</span> 新建会话 <kbd>⌘ N</kbd></button><div class="nav-label">工作空间</div><nav class="mode-nav" aria-label="工作模式"><button id="navChat" class="selected"><span>◌</span> 聊天 <small>思考与交流</small></button><button id="navTask"><span>▦</span> 任务 <small>把想法变成成果</small></button></nav><div class="history-heading"><span>最近会话</span><span id="historyCount">0</span></div><div id="history" class="history"></div><div class="sidebar-bottom"><div class="local-status"><span class="dot"></span><span id="engineStatus">本地工作空间</span></div><button id="settingsButton" class="settings-button">⚙ <span>模型与设置</span><span>⌘ ,</span></button><div class="profile"><span class="avatar">子</span><div>个人工作空间<small>你的数据，由你掌控</small></div></div></div></aside><main><header><div class="header-title"><strong id="modeTitle">聊天</strong><span class="separator">/</span><span id="sessionTitle">新会话</span></div><span class="engine-badge" id="engineBadge">无工具对话</span></header><div id="notice" class="notice hidden" role="status"></div><section class="workspace-bar hidden" id="workspaceBar"><span>▱</span><span id="workspaceLabel">请选择任务工作目录</span><button id="chooseWorkspace">选择目录</button><small>仅在授权范围内执行</small></section><section id="content" class="content"><div id="welcome" class="welcome"><span class="hero-mark">子</span><p class="eyebrow">留一点时间，给更重要的事</p><h1 id="greeting">今天，想一起思考什么？</h1><p id="greetingDesc">整理思路、推敲表达，或从一个问题开始。</p><div id="suggestions" class="suggestions"></div></div><div id="messages" class="messages" aria-live="polite"></div></section><section id="activity" class="activity hidden" aria-live="polite"></section><footer><form id="composer" class="composer"><textarea id="prompt" rows="2" placeholder="和子房聊聊…" aria-label="输入消息"></textarea><div class="composer-bottom"><span id="composerHint">◌ 聊天模式 · 不读取本地文件</span><button id="send" type="submit" aria-label="发送消息">↑</button><button id="stop" class="hidden" type="button">■ 停止</button></div></form><div class="footer-note" id="footerNote">AI 可能会出错。重要内容请核对来源。</div></footer></main></div><dialog id="settingsDialog"><form id="settingsForm"><div class="dialog-heading"><h2>模型与设置</h2><button type="button" id="closeSettings" aria-label="关闭设置">×</button></div><p class="muted">连接你自己的模型。聊天和任务保持独立的执行边界。</p><label>模型预设<select name="provider" id="modelProvider"><option value="deepseek">DeepSeek 官方 · Flash（非思考）</option><option value="custom">自定义兼容服务</option></select></label><p class="settings-note" id="providerHint">密钥仅保留在当前进程，切换预设或服务地址将清除旧密钥。聊天内容会发送到所选模型服务。</p><label>模型服务地址<input name="baseUrl" type="url" placeholder="https://api.example.com/v1" autocomplete="off"></label><label>模型名称<input name="model" placeholder="模型 ID" autocomplete="off"></label><label>API Key<input name="apiKey" type="password" placeholder="输入本服务密钥（同一服务留空保留）" autocomplete="off"></label><p class="settings-note">OpenCode V2 已在主进程内嵌。真实文件任务尚未开放，工具权限不等于系统沙箱。请勿向未经授权的服务发送工作资料。</p><div id="settingsError" class="error" role="alert"></div><div class="dialog-actions"><button type="button" id="cancelSettings">取消</button><button type="submit" class="primary">保存设置</button></div></form></dialog><script src="app.js"></script></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>子房 Zifang</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="markdown.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="replay.js" defer></script>
+  <script src="migration.js" defer></script>
+  <script src="settings-hub.js" defer></script>
+  <script src="projects.js" defer></script>
+</head>
+<body>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9.5 5v14"/></symbol>
+    <symbol id="i-new" viewBox="0 0 24 24"><path d="M13 5H6.5A2.5 2.5 0 0 0 4 7.5v10A2.5 2.5 0 0 0 6.5 20h10a2.5 2.5 0 0 0 2.5-2.5V11M15 6l3 3M10 14l.6-3.2L18 3.5a1.1 1.1 0 0 1 1.6 0l1 1a1.1 1.1 0 0 1 0 1.6L13 13.5Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M5 6.5h5l2 2H19a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5V8A1.5 1.5 0 0 1 5 6.5Z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7 17.5 4 20v-5a8 8 0 1 1 3 2.5Z"/><path d="M8 10.5h8M8 13h5"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><rect x="4.5" y="6" width="15" height="14" rx="2"/><path d="M8.5 6V4.5h7V6m-7 6 2 2 4-4m-6 7h7"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12.5" rx="2"/><path d="M8 20h8m-4-3v3m-2-12v4l3-2Z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M5 6.5h14m-14 5.5h14m-14 5.5h14"/><circle cx="9" cy="6.5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17.5" r="2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m9 12 6-6a3 3 0 1 1 4 4L11 18a4.5 4.5 0 1 1-6-6l7-7m-5 9a1.5 1.5 0 1 0 2 2l7-7"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5m-5 5 5-5 5 5"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14m-5-5 5 5 5-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M15.5 5H6.5A1.5 1.5 0 0 0 5 6.5v9"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 4h8l4 4v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1Zm8 0v5h4m-9 4h6m-6 3h6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="m9 4 10 10m-3-7-3.5 4.5.5 3-2 2-4.5-4.5-2 2m3.5 1.5L4 20"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="4.5" rx="1"/><path d="M5.5 9v9a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9m-9 4h5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14m-10 0V4.5h6V7m2 0-.8 12H7.8L7 7m3 4v5m4-5v5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7m-8 0h8v8"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3.5 11 8.5-7 8.5 7v8.5h-6v-5h-5v5h-6z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2.5"/><path d="M8 4v4m8-4v4M4 10h16m-11 5 2 2 4-4"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7.5 12h9M10 17h4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.3"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.3"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.3"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9"/></symbol>
+  </svg>
+  <div class="app" id="application">
+    <button id="sidebarScrim" class="sidebar-scrim" type="button" aria-label="关闭侧栏"></button>
+    <aside class="sidebar" id="sidebar" aria-label="工作空间">
+      <nav class="workspace-rail" aria-label="工作空间工具">
+        <button id="railHome" class="icon-button rail-button rail-home" type="button" aria-current="page" aria-label="工作台" title="工作台"><svg class="icon"><use href="#i-home"/></svg></button>
+        <button id="replayButton" class="icon-button rail-button" type="button" aria-label="会话回放" title="会话回放"><svg class="icon"><use href="#i-chat"/></svg></button>
+        <button id="railSchedule" class="icon-button rail-button" type="button" aria-label="定时任务" title="定时任务"><svg class="icon"><use href="#i-calendar"/></svg></button>
+        <button id="libraryButton" class="icon-button rail-button" type="button" aria-label="任务成品" title="任务成品"><svg class="icon"><use href="#i-files"/></svg></button>
+        <div class="anchored">
+          <button id="railMore" class="icon-button rail-button" type="button" aria-label="更多工具" title="更多工具" aria-expanded="false" aria-controls="railMoreMenu"><svg class="icon"><use href="#i-more"/></svg></button>
+          <div id="railMoreMenu" class="popover rail-popover hidden">
+            <button id="migrationButton" type="button"><svg class="icon"><use href="#i-arrow"/></svg>迁移导入</button>
+            <button id="railExtensions" type="button"><svg class="icon"><use href="#i-grid"/></svg>扩展管理</button>
+          </div>
+        </div>
+        <button id="settingsButton" class="icon-button rail-button rail-settings" type="button" aria-label="设置" title="设置"><svg class="icon"><use href="#i-settings"/></svg></button>
+        <span id="workspaceStatus" class="sidebar-accessible-text">本地工作空间</span>
+      </nav>
+      <div class="sidebar-panel">
+        <header class="sidebar-heading">
+          <span class="sidebar-wordmark">子房</span>
+          <div class="sidebar-controls">
+            <div class="anchored">
+              <button id="recentFilter" class="icon-button" type="button" aria-label="筛选最近会话" title="筛选最近会话" aria-expanded="false" aria-controls="recentFilterMenu"><svg class="icon"><use href="#i-filter"/></svg></button>
+              <div id="recentFilterMenu" class="popover recent-filter-menu hidden">
+                <button data-history-filter="all" type="button" aria-pressed="true">全部会话</button>
+                <button data-history-filter="pinned" type="button" aria-pressed="false">置顶会话</button>
+                <button data-history-filter="chat" type="button" aria-pressed="false">聊天</button>
+                <button data-history-filter="task" type="button" aria-pressed="false">办公任务</button>
+              </div>
+            </div>
+            <button id="searchButton" class="icon-button" type="button" aria-label="搜索会话" title="搜索会话"><svg class="icon"><use href="#i-search"/></svg><kbd class="sidebar-accessible-text">⌘ K</kbd></button>
+            <button id="hideSidebar" class="icon-button" type="button" aria-label="收起侧栏" title="收起侧栏"><svg class="icon"><use href="#i-panel"/></svg></button>
+          </div>
+        </header>
+        <nav class="sidebar-nav" aria-label="新建操作">
+          <button id="newSession" class="nav-button new-button" type="button"><svg class="icon"><use href="#i-new"/></svg><span>新建聊天</span><kbd>⌘ N</kbd></button>
+          <button id="newOffice" class="nav-button" type="button"><svg class="icon"><use href="#i-task"/></svg><span>新建办公任务</span></button>
+        </nav>
+        <section class="history-region" aria-label="项目和最近会话">
+          <div id="historyScroll" class="history">
+            <div id="projectIndexActions" class="project-index-actions" hidden>
+              <span class="history-heading">项目</span>
+              <button id="importProject" class="icon-button" type="button" title="导入 ChatGPT 项目" aria-label="导入 ChatGPT 项目"><svg class="icon"><use href="#i-arrow"/></svg></button>
+              <button id="newProject" class="icon-button" type="button" title="新建项目" aria-label="新建项目"><svg class="icon"><use href="#i-plus"/></svg></button>
+            </div>
+            <section id="migrationSidebar" class="migration-sidebar" aria-label="项目" hidden></section>
+            <div class="history-heading recent-heading">最近</div>
+            <div id="history"></div>
+          </div>
+        </section>
+      </div>
+    </aside>
+    <main id="main" class="main is-empty">
+      <header class="topbar">
+        <div class="topbar-leading">
+          <button id="showSidebar" class="icon-button show-sidebar" type="button" aria-label="打开侧栏" title="打开侧栏"><svg class="icon"><use href="#i-panel"/></svg></button>
+          <button id="headerNew" class="icon-button show-sidebar" type="button" aria-label="新建会话" title="新建会话"><svg class="icon"><use href="#i-new"/></svg></button>
+          <div class="anchored">
+            <button id="modelToggle" class="model-button" type="button" aria-expanded="false" aria-controls="modelMenu">
+              <span id="modelLabel">配置模型</span><svg class="icon"><use href="#i-chevron"/></svg>
+            </button>
+            <div id="modelMenu" class="popover model-menu hidden">
+              <div id="modelDestination" class="menu-detail"></div>
+              <button id="editModel" type="button"><svg class="icon"><use href="#i-settings"/></svg>配置当前模型</button>
+            </div>
+          </div>
+        </div>
+        <div class="topbar-trailing">
+          <button id="sessionProjectLink" type="button" class="quiet-button session-project-link" hidden></button>
+          <span id="sessionTitle" class="session-title"></span>
+          <button id="sessionMore" class="icon-button hidden" type="button" aria-label="会话选项" title="会话选项"><svg class="icon"><use href="#i-more"/></svg></button>
+        </div>
+      </header>
+      <div id="notice" class="notice hidden" role="status"></div>
+      <section id="projectView" class="project-view" aria-label="当前项目" hidden></section>
+      <section id="content" class="conversation" aria-label="当前会话">
+        <div id="welcome" class="welcome">
+          <h1 id="greeting">今天想完成什么？</h1>
+          <p id="greetingDesc">聊聊想法，或从一份办公材料开始。</p>
+        </div>
+        <div id="messages" class="messages hidden"></div>
+      </section>
+      <button id="scrollLatest" class="icon-button scroll-latest hidden" type="button" aria-label="滚动到最新消息" title="滚动到最新消息"><svg class="icon"><use href="#i-down"/></svg></button>
+      <footer class="composer-area">
+        <div class="compose-column">
+          <div id="archivedNote" class="archived-note hidden">
+            <span>此会话已归档</span><button id="restoreSession" type="button">恢复会话</button>
+          </div>
+          <form id="composer" class="composer">
+            <div id="contextStrip" class="context-strip hidden">
+              <button id="workspaceChip" class="context-chip hidden" type="button"><svg class="icon"><use href="#i-files"/></svg><span id="workspaceLabel"></span></button>
+              <div id="attachmentList" class="attachment-list"></div>
+              <button id="computerPermissions" class="context-chip hidden" type="button"><svg class="icon"><use href="#i-screen"/></svg><span id="computerLabel"></span></button>
+            </div>
+            <textarea id="prompt" rows="1" aria-label="输入消息" placeholder="问任何想了解的问题…" maxlength="40000"></textarea>
+            <div class="composer-actions">
+              <div class="compose-tools">
+                <div class="anchored">
+                  <button id="addToggle" class="icon-button add-button" type="button" aria-label="添加资料" title="添加资料" aria-expanded="false" aria-controls="addMenu"><svg class="icon"><use href="#i-plus"/></svg></button>
+                  <div id="addMenu" class="popover upward hidden">
+                    <button id="attachFiles" type="button"><svg class="icon"><use href="#i-paperclip"/></svg>添加办公文件</button>
+                    <button id="chooseWorkspace" type="button"><svg class="icon"><use href="#i-files"/></svg>选择工作目录</button>
+                  </div>
+                </div>
+                <div class="anchored">
+                  <button id="modeToggle" class="mode-button" type="button" aria-expanded="false" aria-controls="modeMenu">
+                    <svg class="icon" id="modeIcon"><use href="#i-chat"/></svg><span id="modeLabel">聊天</span><svg class="icon chevron"><use href="#i-chevron"/></svg>
+                  </button>
+                  <div id="modeMenu" class="popover upward hidden">
+                    <button type="button" data-mode="chat"><svg class="icon"><use href="#i-chat"/></svg><span>聊天</span></button>
+                    <button type="button" data-mode="research"><svg class="icon"><use href="#i-search"/></svg><span>联网检索</span></button>
+                    <button type="button" data-mode="task"><svg class="icon"><use href="#i-task"/></svg><span>办公任务</span></button>
+                    <button type="button" data-mode="image"><svg class="icon"><use href="#i-file"/></svg><span>生成图片</span></button>
+                    <button type="button" data-mode="computer"><svg class="icon"><use href="#i-screen"/></svg><span>电脑操作</span></button>
+                  </div>
+                </div>
+              </div>
+              <button id="send" class="send-button" type="submit" aria-label="发送消息" title="发送消息" disabled><svg class="icon"><use href="#i-send"/></svg></button>
+              <button id="stop" class="send-button hidden" type="button" aria-label="停止执行" title="停止执行"><svg class="icon"><use href="#i-stop"/></svg></button>
+            </div>
+          </form>
+          <div id="quickActions" class="quick-actions"></div>
+          <p id="composerNote" class="composer-note">重要内容请核对来源。</p>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <dialog id="searchDialog" class="dialog search-dialog" aria-labelledby="searchHeading">
+    <header class="dialog-heading"><h2 id="searchHeading">搜索会话</h2><button class="icon-button" data-close type="button" aria-label="关闭搜索"><svg class="icon"><use href="#i-close"/></svg></button></header>
+    <label class="search-input"><svg class="icon"><use href="#i-search"/></svg><input type="search" id="searchQuery" placeholder="输入标题或内容" aria-label="搜索会话" autocomplete="off"></label>
+    <div id="searchResults" class="dialog-list"></div>
+  </dialog>
+
+  <dialog id="libraryDialog" class="dialog" aria-labelledby="libraryHeading">
+    <header class="dialog-heading"><h2 id="libraryHeading">任务成品</h2><button class="icon-button" data-close type="button" aria-label="关闭成品列表"><svg class="icon"><use href="#i-close"/></svg></button></header>
+    <div id="libraryFiles" class="dialog-list"></div>
+    <p id="libraryError" class="form-error library-error hidden" role="alert"></p>
+  </dialog>
+
+  <dialog id="replayDialog" class="dialog replay-dialog" aria-labelledby="replayHeading">
+    <header class="dialog-heading">
+      <h2 id="replayHeading">会话回放</h2>
+      <button class="icon-button" data-close type="button" aria-label="关闭回放"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="replay-layout">
+      <section class="replay-archive" aria-label="导入的会话">
+        <button id="replayImport" class="quiet-button" type="button">导入会话 JSON</button>
+        <input id="replaySearch" type="search" placeholder="搜索会话标题" aria-label="搜索回放会话" autocomplete="off">
+        <small id="replayCount"></small>
+        <small id="replayBatchCount"></small>
+        <div id="replayThreads" class="replay-threads"></div>
+        <div class="replay-pagination">
+          <button id="replayPrevious" class="quiet-button" type="button">上一页</button>
+          <button id="replayNext" class="quiet-button" type="button">下一页</button>
+        </div>
+      </section>
+      <section class="replay-case" aria-label="成品对照">
+        <p id="replayEmpty" class="empty">选择官方导出中的 conversations JSON、Codex 会话 JSON 或子房回放报告。</p>
+        <div id="replayDetail" class="hidden">
+          <label class="replay-select">轮次<select id="replayRound"></select></label>
+          <p id="replayIssue" class="inline-error hidden"></p>
+          <details id="replayContext">
+            <summary id="replayContextLabel">本轮输入</summary>
+            <pre id="replayInput"></pre>
+          </details>
+          <div class="replay-answers">
+            <section><h3 id="replayReferenceTitle">原答复</h3><pre id="replayReference"></pre></section>
+            <section>
+              <h3>子房答复</h3>
+              <select id="replayRunHistory" aria-label="选择子房回放版本" class="hidden"></select>
+              <div id="replayAnswer"></div>
+              <p id="replayOfficeFiles" class="hidden"></p>
+              <button id="replayOfficeReveal" class="quiet-button hidden" type="button">查看本机成品</button>
+            </section>
+          </div>
+          <label class="replay-select replay-notes">评审备注
+            <textarea id="replayNotes" rows="2" maxlength="8000" placeholder="记录事实、出处或交付内容的差异"></textarea>
+          </label>
+        </div>
+      </section>
+    </div>
+    <p id="replayError" class="form-error replay-error hidden" role="alert"></p>
+    <footer class="dialog-actions replay-actions">
+      <span id="replayStatus" role="status"></span>
+      <button id="replayStop" class="quiet-button hidden" type="button">停止</button>
+      <button id="replayReveal" class="quiet-button hidden" type="button">查看批量结果</button>
+      <button id="replayBatch" class="quiet-button" type="button" disabled>批量回放</button>
+      <button id="replayExport" class="quiet-button" type="button" disabled>保存对照 JSON</button>
+      <button id="replayOffice" class="quiet-button" type="button" disabled>携带材料回放</button>
+      <button id="replayResearch" class="quiet-button" type="button" disabled>联网复核</button>
+      <button id="replayStart" class="primary-button" type="button" disabled>文本回放</button>
+    </footer>
+  </dialog>
+
+  <dialog id="migrationDialog" class="dialog migration-dialog" aria-labelledby="migrationHeading">
+    <header class="dialog-heading">
+      <h2 id="migrationHeading">已导入资源</h2>
+      <button class="icon-button" data-close type="button" aria-label="关闭迁移导入"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="migration-body">
+      <p id="migrationStatus" class="settings-note" role="status"></p>
+      <div class="migration-actions">
+        <label>类别<select id="migrationKind"><option value="all">全部</option><option value="project">项目</option><option value="task">任务</option><option value="schedule">定时任务</option><option value="mcp">MCP</option><option value="cli">CLI</option></select></label>
+        <label class="migration-search">查找<input id="migrationSearch" type="search" placeholder="名称或来源" autocomplete="off"></label>
+      </div>
+      <ul id="migrationItems" class="migration-items"></ul>
+      <section id="migrationOutput" hidden>
+        <div class="migration-actions">
+          <label id="migrationToolPicker" hidden>MCP 工具<select id="migrationToolName"></select></label>
+          <button type="button" id="migrationCallTool" class="quiet-button" hidden>调用工具</button>
+        </div>
+        <label id="migrationArgsLabel" hidden>JSON 参数<textarea id="migrationArgs" rows="3" spellcheck="false">{}</textarea></label>
+        <pre id="migrationToolResult"></pre>
+      </section>
+    </div>
+    <footer class="dialog-actions">
+      <button id="migrationBack" type="button" class="quiet-button">返回导入</button>
+    </footer>
+  </dialog>
+
+  <dialog id="sessionDialog" class="dialog compact-dialog" aria-labelledby="sessionHeading">
+    <header class="dialog-heading"><h2 id="sessionHeading">会话选项</h2><button class="icon-button" data-close type="button" aria-label="关闭会话选项"><svg class="icon"><use href="#i-close"/></svg></button></header>
+    <form id="renameForm" class="rename-form">
+      <label for="renameTitle">会话名称</label>
+      <div class="rename-row"><input id="renameTitle" required maxlength="120"><button class="quiet-button" type="submit">保存名称</button></div>
+    </form>
+    <div id="sessionProjectField" class="rename-form" hidden>
+      <label for="sessionProjectSelect">会话所属项目</label>
+      <div class="rename-row">
+        <select id="sessionProjectSelect"></select>
+        <button id="sessionProjectSave" class="quiet-button" type="button">移动会话</button>
+      </div>
+    </div>
+    <div class="session-options">
+      <button id="pinSession" type="button"><svg class="icon"><use href="#i-pin"/></svg><span>置顶</span></button>
+      <button id="archiveSession" type="button"><svg class="icon"><use href="#i-archive"/></svg><span>归档</span></button>
+      <button id="deleteSession" class="danger" type="button"><svg class="icon"><use href="#i-trash"/></svg><span>删除会话</span></button>
+    </div>
+    <p id="sessionError" class="form-error hidden" role="alert"></p>
+  </dialog>
+
+  <dialog id="projectEditor" class="dialog compact-dialog" aria-labelledby="projectEditorTitle">
+    <form id="projectEditorForm">
+      <header class="dialog-heading">
+        <h2 id="projectEditorTitle">项目设置</h2>
+        <button type="button" class="icon-button" data-close aria-label="关闭项目设置"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="project-editor-fields">
+        <label>项目名称<input id="projectName" required maxlength="120"></label>
+        <label id="projectInstructionField">项目指令
+          <textarea id="projectInstructions" class="hub-textarea" rows="5" maxlength="12000" placeholder="例如：成品先列结论，附上出处和待确认项。"></textarea>
+        </label>
+        <p id="projectEditorError" class="form-error hidden" role="alert"></p>
+      </div>
+      <footer class="dialog-actions"><button class="quiet-button" data-close type="button">取消</button><button id="saveProject" class="primary-button" type="submit">保存项目</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="settingsHub" class="dialog settings-hub" aria-labelledby="hubHeading">
+    <div class="hub-layout">
+      <aside class="hub-rail" aria-label="设置导航">
+        <button type="button" class="hub-back quiet-button" data-close><svg class="icon"><use href="#i-panel"/></svg>返回应用</button>
+        <label class="hub-nav-search"><svg class="icon"><use href="#i-search"/></svg>
+          <input type="search" id="hubSearch" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
+        <nav id="hubNav" aria-label="设置分类"></nav>
+      </aside>
+      <section class="hub-main">
+        <div class="hub-page">
+          <header class="hub-heading"><h1 id="hubHeading">设置</h1><p id="hubSubtitle"></p></header>
+          <div id="hubContent"></div>
+        </div>
+        <div id="hubStatus" class="hub-status" role="status" hidden></div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="settingsDialog" class="dialog settings-dialog" aria-labelledby="settingsHeading">
+    <form id="settingsForm">
+      <header class="dialog-heading"><h2 id="settingsHeading">模型与设置</h2><button class="icon-button" data-close type="button" aria-label="关闭设置"><svg class="icon"><use href="#i-close"/></svg></button></header>
+      <div class="settings-body">
+        <fieldset class="model-fields">
+          <legend>模型连接</legend>
+          <label>模型预设<select name="provider" id="modelProvider"><option value="custom">自定义兼容服务</option><option value="deepseek">DeepSeek 官方 · Flash</option></select></label>
+          <label>服务地址<input name="baseUrl" type="url" placeholder="https://api.example.com/v1" autocomplete="off"></label>
+          <label>模型名称<input name="model" placeholder="模型 ID" autocomplete="off"></label>
+          <label>API Key<input name="apiKey" type="password" placeholder="同一服务留空可保留已保存密钥" autocomplete="off"></label>
+          <label class="check-field"><input name="clearApiKey" type="checkbox">清除文本模型密钥</label>
+          <p id="providerHint" class="settings-note"></p>
+        </fieldset>
+        <details id="imageSettings" class="image-settings">
+          <summary>图片生成</summary>
+          <button type="button" id="useOpenAIImageModels" class="quiet-button">使用 OpenAI 图片与验收模型</button>
+          <fieldset id="imageFields" class="model-fields" aria-label="图片模型">
+            <label>图片服务地址<input name="imageBaseUrl" type="url" placeholder="https://api.openai.com/v1" autocomplete="off"></label>
+            <label>图片模型名称<input name="imageModel" placeholder="获准使用的图片模型 ID" autocomplete="off"></label>
+            <label>视觉验收模型（可选）<input name="imageReviewModel" placeholder="同一服务中支持读图的聊天模型 ID" autocomplete="off"></label>
+            <label>图片 API Key<input name="imageApiKey" type="password" placeholder="同一服务留空可保留已保存密钥" autocomplete="off"></label>
+            <label class="check-field"><input name="clearImageApiKey" type="checkbox">清除图片服务密钥</label>
+            <p id="imageSettingsHint" class="settings-note"></p>
+          </fieldset>
+        </details>
+        <p id="settingsError" class="form-error hidden" role="alert"></p>
+      </div>
+      <footer class="dialog-actions"><button class="quiet-button" data-close type="button">关闭</button><button class="primary-button" type="submit" id="saveModel">保存模型</button></footer>
+    </form>
+  </dialog>
+</body>
+</html>

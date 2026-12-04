@@ -44,23 +44,120 @@ function paragraph(text, style){
   return '<w:p>'+(style?'<w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>':'')+
     '<w:r><w:t xml:space="preserve">'+xml(text)+'</w:t></w:r></w:p>';
 }
+const pageWidth = 11906;
+const pageMargin = 1440;
+const contentWidth = pageWidth - 2 * pageMargin;
+
+function tableCells(line) {
+  if (!line?.includes('|')) return null;
+  const value = line.trim();
+  const fields = [];
+  let cell = '';
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i];
+    if (char === '\\' && (value[i + 1] === '|' || value[i + 1] === '\\')) {
+      cell += value[++i];
+    } else if (char === '|') {
+      fields.push(cell.trim());
+      cell = '';
+    } else {
+      cell += char;
+    }
+  }
+  if (!fields.length) return null;
+  fields.push(cell.trim());
+  if (value.startsWith('|')) fields.shift();
+  if (value.endsWith('|') && !fields.at(-1)) fields.pop();
+  return fields;
+}
+
+function columnWidths(rows) {
+  const weights = rows[0].map(() => 8);
+  for (const row of rows) {
+    for (const [column, value] of row.entries()) {
+      const wideCharacters = value.match(/[^\x00-\xff]/g)?.length ?? 0;
+      weights[column] = Math.max(weights[column], Math.min(42, value.length + wideCharacters));
+    }
+  }
+  const sum = weights.reduce((total, weight) => total + weight, 0);
+  const widths = weights.map(weight => Math.floor(contentWidth * weight / sum));
+  widths[widths.length - 1] += contentWidth - widths.reduce((total, width) => total + width, 0);
+  return widths;
+}
+
+function wordTable(rows, separator) {
+  const widths = columnWidths(rows);
+  const alignments = separator.map(marker => marker.endsWith(':') ? (marker.startsWith(':') ? 'center' : 'right') : 'left');
+  const borders = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
+    .map(side => '<w:' + side + ' w:val="single" w:sz="5" w:color="D9D9D9"/>').join('');
+  const margins = ['top', 'left', 'bottom', 'right']
+    .map(side => '<w:' + side + ' w:w="90" w:type="dxa"/>').join('');
+  const grid = widths.map(width => '<w:gridCol w:w="' + width + '"/>').join('');
+  const content = rows.map((row, rowIndex) => {
+    const header = rowIndex === 0;
+    const cells = row.map((text, column) =>
+      '<w:tc><w:tcPr><w:tcW w:w="' + widths[column] + '" w:type="dxa"/>' +
+      (header ? '<w:shd w:val="clear" w:color="auto" w:fill="E9EEF3"/>' : '') +
+      '<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0" w:line="276" w:lineRule="auto"/>' +
+      '<w:jc w:val="' + alignments[column] + '"/></w:pPr><w:r><w:rPr>' +
+      (header ? '<w:b/><w:bCs/>' : '') + '<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>' +
+      '<w:t xml:space="preserve">' + xml(text) + '</w:t></w:r></w:p></w:tc>').join('');
+    return '<w:tr><w:trPr><w:cantSplit/>' + (header ? '<w:tblHeader/>' : '') +
+      '</w:trPr>' + cells + '</w:tr>';
+  }).join('');
+  return '<w:tbl><w:tblPr><w:tblW w:w="' + contentWidth + '" w:type="dxa"/><w:tblBorders>' + borders +
+    '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar>' + margins + '</w:tblCellMar></w:tblPr>' +
+    '<w:tblGrid>' + grid + '</w:tblGrid>' + content + '</w:tbl>';
+}
+
+function bodyXml(body) {
+  const lines = body.replace(/\r\n?/g, '\n').split('\n');
+  const blocks = [];
+  let fence;
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const delimiter = line.match(/^ {0,3}(\x60{3,}|~{3,})(.*)$/);
+    if (fence || delimiter) {
+      if (!fence) fence = delimiter[1];
+      else if (delimiter && delimiter[1][0] === fence[0] && delimiter[1].length >= fence.length && !delimiter[2].trim()) {
+        fence = undefined;
+      }
+      blocks.push(paragraph(line));
+      continue;
+    }
+    const separator = lines[index + 1] && /^[\s|:-]+$/.test(lines[index + 1]) ? tableCells(lines[index + 1]) : null;
+    const header = separator && tableCells(line);
+    if (header?.length && header.length <= 63 && header.length === separator.length &&
+        separator.every(cell => /^:?-{3,}:?$/.test(cell))) {
+      const rows = [header];
+      index++;
+      while (index + 1 < lines.length) {
+        const row = tableCells(lines[index + 1]);
+        if (!row || row.length !== header.length) break;
+        rows.push(row);
+        index++;
+      }
+      blocks.push(wordTable(rows, separator));
+      continue;
+    }
+    const heading = line.match(/^\s*(#{1,6})\s+(.+)$/);
+    blocks.push(heading ? paragraph(heading[2], heading[1].length < 3 ? 'Heading1' : 'Heading2') :
+      paragraph(line.replace(/^\s*[-*+]\s+/, '• ')));
+  }
+  return blocks.join('');
+}
+
 function makeDocx({title="",body=""}={}){
   if(typeof title!=="string"||typeof body!=="string") throw new TypeError("title and body must be text");
   if(title.length>250||body.length>500_000) throw new RangeError("文本超出当前导出范围");
   if(!body.trim()) throw new TypeError("没有可导出的正文");
-  const lines=body.replace(/\r\n?/g,"\n").split("\n");
-  const paragraphs=lines.map(line=>{
-    const heading=line.match(/^\s*(#{1,6})\s+(.+)$/);
-    if(heading)return paragraph(heading[2],heading[1].length<3?"Heading1":"Heading2");
-    return paragraph(line.replace(/^\s*[-*+]\s+/,"• "));
-  }).join("");
   const h=(id,name,size,level)=>'<w:style w:type="paragraph" w:styleId="'+id+'"><w:name w:val="'+name+'"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="240" w:after="100"/>'+(level===null?'':'<w:outlineLvl w:val="'+level+'"/>')+'</w:pPr><w:rPr><w:b/><w:sz w:val="'+size+'"/></w:rPr></w:style>';
   return zip({
     "[Content_Types].xml":'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
     "_rels/.rels":'<Relationships xmlns="'+rel+'"><Relationship Id="rId1" Type="'+office+'/officeDocument" Target="word/document.xml"/></Relationships>',
     "word/_rels/document.xml.rels":'<Relationships xmlns="'+rel+'"><Relationship Id="rId1" Type="'+office+'/styles" Target="styles.xml"/></Relationships>',
     "word/styles.xml":'<w:styles xmlns:w="'+w+'"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="125" w:line="340" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="PingFang SC"/><w:sz w:val="24"/><w:lang w:val="en-US" w:eastAsia="zh-CN"/></w:rPr></w:style>'+h("Title","Title",40,null)+h("Heading1","heading 1",30,0)+h("Heading2","heading 2",26,1)+'</w:styles>',
-    "word/document.xml":'<w:document xmlns:w="'+w+'"><w:body>'+(title.trim()?paragraph(title.trim(),"Title"):"")+paragraphs+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>',
+    "word/document.xml":'<w:document xmlns:w="'+w+'"><w:body>'+(title.trim()?paragraph(title.trim(),"Title"):"")+bodyXml(body)+'<w:sectPr><w:pgSz w:w="'+pageWidth+'" w:h="16838"/><w:pgMar w:top="1440" w:right="'+pageMargin+'" w:bottom="1440" w:left="'+pageMargin+'" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>',
   });
 }
 module.exports={makeDocx};

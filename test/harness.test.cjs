@@ -14,3 +14,23 @@ test('Harness refuses cross-endpoint credentials even with independently supplie
 test('Harness pre-cancel makes no provider request',async()=>{
  let calls=0;const h=new Harness({fetcher:()=>calls++});const c=new AbortController();c.abort();const i=h.run({mode:'chat',config,messages:[{role:'user',text:'test'}],signal:c.signal});await assert.rejects(()=>i.next(),/中止/);assert.equal(calls,0);
 });
+test('Harness distinguishes truncated, filtered, and empty responses from completed chat', async () => {
+ for (const [reason, text, expected] of [
+  ['length', '部分答复', /长度上限/],
+  ['content_filter', '部分答复', /内容不完整/],
+  ['tool_calls', '', /未正常结束/],
+  ['stop', ' ', /未返回文字/],
+ ]) {
+  const chunk = JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: reason }] });
+  const h = new Harness({ fetcher: async () => new Response('data: ' + chunk + '\n\n', {
+   headers: { 'content-type': 'text/event-stream' },
+  }) });
+  const stream = h.run({ mode: 'chat', config, messages: [{ role: 'user', text: '合成任务' }],
+   signal: new AbortController().signal });
+  const parts = [];
+  await assert.rejects(async () => {
+   for await (const event of stream) parts.push(event.text);
+  }, expected);
+  assert.equal(parts.join(''), text);
+ }
+});
